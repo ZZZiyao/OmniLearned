@@ -25,6 +25,8 @@ def train(
     ),
     dataset: str = typer.Option("top", help="Dataset to load"),
     path: str = typer.Option("/pscratch/sd/v/vmikuni/datasets", help="Dataset path"),
+    hit_features: str = typer.Option("", help="Comma-separated per-hit feature names in model input order"),
+    global_features: str = typer.Option("", help="Comma-separated global feature names in model input order"),
     wandb: bool = typer.Option(False, help="use wandb logging"),
     fine_tune: bool = typer.Option(False, help="Fine tune the model"),
     freeze: bool = typer.Option(
@@ -60,6 +62,9 @@ def train(
     interaction_type: str = typer.Option("lhc", help="Type of interaction"),
     conditional: bool = typer.Option(False, help="Use global conditional features"),
     num_cond: int = typer.Option(3, help="Number of global conditioning features"),
+    cond_mlp_hidden_factor: int = typer.Option(1, min=1, help="Multiplier for the condition MLP hidden width only"),
+    train_selection: str = typer.Option("", help="Optional .npy training row selection"),
+    val_selection: str = typer.Option("", help="Optional .npy validation row selection"),
     use_pid: bool = typer.Option(False, help="Use particle ID for training"),
     pid_idx: int = typer.Option(4, help="Index of the PID in the input array"),
     pid_dim: int = typer.Option(9, help="Number of unique PIDs"),
@@ -202,6 +207,8 @@ def evaluate(
     save_tag: str = typer.Option("", help="Extra tag for checkpoint model"),
     dataset: str = typer.Option("top", help="Dataset to load"),
     path: str = typer.Option("/pscratch/sd/v/vmikuni/datasets", help="Dataset path"),
+    hit_features: str = typer.Option("", help="Comma-separated per-hit feature names in model input order"),
+    global_features: str = typer.Option("", help="Comma-separated global feature names in model input order"),
     # Model Options
     num_feat: int = typer.Option(
         4,
@@ -228,6 +235,7 @@ def evaluate(
     interaction_type: str = typer.Option("lhc", help="Type of interaction"),
     conditional: bool = typer.Option(False, help="Use global conditional features"),
     num_cond: int = typer.Option(3, help="Number of global conditioning features"),
+    cond_mlp_hidden_factor: int = typer.Option(1, min=1, help="Multiplier for the condition MLP hidden width only"),
     use_pid: bool = typer.Option(False, help="Use particle ID for training"),
     pid_idx: int = typer.Option(4, help="Index of the PID in the input array"),
     pid_dim: int = typer.Option(9, help="Number of unique PIDs"),
@@ -238,6 +246,7 @@ def evaluate(
     zero_add: bool = typer.Option(
         False, help="Zero additional features while retaining the feature block"
     ),
+    test_selection: str = typer.Option("", help="Optional .npy test row selection"),
     use_event_loss: bool = typer.Option(
         False, help="Use additional classification loss between physics process"
     ),
@@ -271,6 +280,7 @@ def evaluate(
     qk_norm: bool = typer.Option(False),
     attention_backend: str = typer.Option("auto"),
     nsteps: int = typer.Option(256),
+    solver: str = typer.Option("midpoint", help="Generation ODE solver: midpoint or euler"),
     use_ema: bool = typer.Option(True),
     checkpoint_path: str = typer.Option(""),
     scan_ranges: str = typer.Option("[[6.5, 7.3], [4.5, 5.5]]"),

@@ -85,12 +85,15 @@ def generate(
     pid=None,
     add_info=None,
     nsteps=256,
+    solver="midpoint",
     multiplicity=None,
     dataset="top",
     device="cuda",
 ):
     if nsteps < 2:
         raise ValueError("nsteps must be at least 2")
+    if solver not in ("midpoint", "euler"):
+        raise ValueError("solver must be midpoint or euler")
     b, maximum, features = shape
     counts = (
         torch.full((b,), maximum, device=device, dtype=torch.long)
@@ -122,7 +125,7 @@ def generate(
             rhs,
             state,
             state.new_tensor([1.0, 0.0]),
-            method="midpoint",
+            method=solver,
             options={"step_size": 1.0 / (nsteps - 1)},
         )[-1]
     return padded(state, offsets, maximum)[0]

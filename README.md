@@ -1,5 +1,7 @@
 # OmniLearned Official Repository
 
+Inside a Slurm allocation, run `cd shell` then `./run.sh top_small_scratch.yaml`. Training settings are in `configs/`; each has a matching evaluation config used with `./evaluate.sh`. Both launchers visibly load `pytorch/2.11` and run `srun`. See the [experiment directory](experiment/README.md) for the current analysis layout and [experiment commands](docs/experiment_commands.md) for existing run commands.
+
 This repository contains the software package necessary to reproduce all the results presented in the OmniLearned paper, as well as intructions on how to use your own dataset! If you find the repository useful, please cite:
 
 ```bibtex

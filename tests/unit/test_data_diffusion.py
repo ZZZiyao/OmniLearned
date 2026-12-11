@@ -1,5 +1,6 @@
 import math
 
+import pytest
 import torch
 
 from omnilearned.dataloader import RankSampler
@@ -20,7 +21,8 @@ def test_rank_shards():
     assert list(RankSampler(1, 0, 3, shuffle=False)) == []
 
 
-def test_generation_fixed_counts():
+@pytest.mark.parametrize("solver", ["midpoint", "euler"])
+def test_generation_fixed_counts(solver):
     model = PET2(
         4,
         mode="generator",
@@ -44,6 +46,7 @@ def test_generation_fixed_counts():
         (3, 7, 4),
         multiplicity=torch.tensor([0.0, 0.01, 0.05]),
         nsteps=3,
+        solver=solver,
         device="cpu",
     )
     h.remove()
@@ -54,6 +57,32 @@ def test_generation_fixed_counts():
         and not out[1, 1:].count_nonzero()
         and not out[2, 5:].count_nonzero()
     )
+
+
+def test_generation_solver_choice(monkeypatch):
+    import omnilearned.diffusion as diffusion
+
+    monkeypatch.setattr(
+        diffusion,
+        "network_wrapper",
+        lambda model, x, cond, pid, add_info, y, t, mask=None: x,
+    )
+    outputs = []
+    for solver in ("euler", "midpoint"):
+        torch.manual_seed(7)
+        outputs.append(
+            generate(
+                object(),
+                torch.zeros(1, dtype=torch.long),
+                (1, 4, 4),
+                nsteps=10,
+                solver=solver,
+                device="cpu",
+            )
+        )
+    assert not torch.allclose(*outputs)
+    with pytest.raises(ValueError, match="solver must be"):
+        generate(object(), torch.zeros(1, dtype=torch.long), (1, 4, 4), solver="bad")
 
 
 def test_sbi_base_density(monkeypatch):

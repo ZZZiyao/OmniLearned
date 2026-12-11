@@ -50,6 +50,7 @@ def make_model(c, high_level=False):
         "interaction_type",
         "conditional",
         "num_cond",
+        "cond_mlp_hidden_factor",
         "use_pid",
         "pid_dim",
         "use_add",
@@ -89,8 +90,17 @@ def make_loader(c, split, rank, size, high_level=False):
         "max_open_files",
         "check_remote",
         "bucket_size",
+        "hit_features",
+        "global_features",
+        "train_selection",
+        "val_selection",
+        "test_selection",
     ]
     options = {k: c[k] for k in keys if k in c}
+    options["selection_file"] = options.pop(f"{split}_selection", "")
+    options.pop("train_selection", None)
+    options.pop("val_selection", None)
+    options.pop("test_selection", None)
     return load_data(
         c["dataset"],
         c["path"],

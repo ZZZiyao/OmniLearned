@@ -27,6 +27,7 @@ class PET2(nn.Module):
         int_type="lhc",
         conditional=False,
         cond_dim=3,
+        cond_mlp_hidden_factor=1,
         pid=False,
         pid_dim=9,
         add_info=False,
@@ -93,6 +94,7 @@ class PET2(nn.Module):
             int_type=int_type,
             conditional=conditional,
             cond_dim=cond_dim,
+            cond_mlp_hidden_factor=cond_mlp_hidden_factor,
             pid=pid,
             pid_dim=pid_dim,
             add_info=add_info,
@@ -639,6 +641,7 @@ class PET_body(nn.Module):
         int_type="lhc",
         conditional=False,
         cond_dim=3,
+        cond_mlp_hidden_factor=1,
         pid=False,
         pid_dim=9,
         add_info=False,
@@ -657,6 +660,8 @@ class PET_body(nn.Module):
         self.activation_checkpointing = False
         self.K = K
         self.conditional = conditional
+        if type(cond_mlp_hidden_factor) is not int or cond_mlp_hidden_factor < 1:
+            raise ValueError("cond_mlp_hidden_factor must be a positive integer")
         self.pid = pid
         self.add_info = add_info
         self.skip = skip
@@ -702,7 +707,7 @@ class PET_body(nn.Module):
             self.cond_embed = nn.Sequential(
                 MLP(
                     in_features=cond_dim,
-                    hidden_features=base_dim,
+                    hidden_features=base_dim * cond_mlp_hidden_factor,
                     out_features=base_dim,
                     norm_layer=norm_layer,
                     act_layer=act_layer,

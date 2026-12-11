@@ -1,0 +1,372 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage{graphicx,booktabs,amsmath}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill\insertframenumber\hspace{3mm}\vspace{2mm}}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{frametitle}{fg=black,bg=white}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\graphicspath{{outputs/plots/}}
+\begin{document}
+\begin{frame}{JetNet30 generation comparison}
+\large Four sampling settings; one conditional checkpoint
+\vspace{4mm}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\normalsize \textbf{Test and generated sets}
+\vspace{1mm}
+\begin{tabular}{lr}
+\toprule Sample & Jets \\ \midrule
+Test (\texttt{test\_30.h5}) & 264,002 \\
+Midpoint, 10 steps & 264,002 \\
+Midpoint, 100 steps & 264,002 \\
+Euler, 10 steps & 264,002 \\
+Euler, 100 steps & 264,002 \\
+\bottomrule\end{tabular}
+\column{0.50\textwidth}
+\normalsize \textbf{Jet classes}
+\vspace{1mm}
+\begin{tabular}{llr}
+\toprule ID & Type & Test jets \\ \midrule
+0 & gluon ($g$) & 53,176 \\
+1 & light quark ($q$) & 51,204 \\
+2 & top quark ($t$) & 53,384 \\
+3 & W boson ($W$) & 53,152 \\
+4 & Z boson ($Z$) & 53,086 \\
+\bottomrule\end{tabular}
+\end{columns}
+\vfill
+\small Each setting generated one jet per test row. The four generated sets contain 1,056,008 jets in total; all four reuse the same test set.
+\par\vspace{2mm}
+\scriptsize Class mapping checked against the per-type totals in the JetNet30 dataset record: \url{https://zenodo.org/records/6975118}.
+\end{frame}
+
+\begin{frame}{Definitions and statistical uncertainties}
+\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{2pt}
+\small $T_i$ and $G_i$: test and generated counts in bin $i$; $N_T=\sum_iT_i$, $N_G=\sum_iG_i$; $\Delta_i$: bin width.
+\vspace{1mm}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\textbf{Density and counting uncertainty}
+\[\begin{aligned}h_{s,i}&=\frac{n_{s,i}}{N_s\Delta_i},\\[1mm] \sigma_{h_{s,i}}&\simeq\frac{\sqrt{n_{s,i}}}{N_s\Delta_i},\quad s\in\{T,G\}.\end{aligned}\]
+\column{0.50\textwidth}
+\textbf{Generated/test ratio and uncertainty}
+\[\begin{aligned}R_i&=\frac{G_i/N_G}{T_i/N_T},\\[1mm]\sigma_{R_i}&\simeq R_i\sqrt{\frac{1}{G_i}+\frac{1}{T_i}}.\end{aligned}\]
+\end{columns}
+\vspace{1mm}
+\textbf{Two-sample Pearson $\chi^2$}
+\[\begin{aligned}p_i&=\frac{T_i+G_i}{N_T+N_G},\qquad E_{T,i}=N_Tp_i,\quad E_{G,i}=N_Gp_i,\\[1mm] \frac{\chi^2}{\mathrm{ndf}}&=\frac{1}{K-1}\sum_{i:p_i>0}\left[\frac{(T_i-E_{T,i})^2}{E_{T,i}}+\frac{(G_i-E_{G,i})^2}{E_{G,i}}\right].\end{aligned}\]
+\par\vspace{1mm}\footnotesize\textbf{Binning.} $\Delta\eta,\Delta\phi$: 80 bins on $[-0.8,0.8]$; $\log p_T,\log E$: 90 bins on $[-2,7]$.
+\par Jet variables and $\tau$: 80 equal-width bins over class-pooled 0.1\%--99.9\% quantiles; lower edge clipped at zero.
+\par Multiplicity: unit-width integer bins, edges 2.5--31.5; excluded from $\chi^2$.
+\par\vspace{1mm}\scriptsize Same edges for test and all four generations. Finite, in-range entries only. $K$: pooled nonempty bins. Ratio shown for $T_i\geq20$, $G_i>0$. Bands approximate $1\sigma$ counting errors.
+\end{frame}
+
+\begin{frame}{Class 2 (top quark): $\Delta\eta$}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{class_2/errors/delta_eta_wide.pdf}
+\small
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\Delta\eta$ & 7.84 & 8.07 & 9.08 & 370.73 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 2 (top quark): $\Delta\phi$}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{class_2/errors/delta_phi_wide.pdf}
+\small
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\Delta\phi$ & 16.81 & 19.85 & 24.57 & 629.66 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 2 (top quark): $\log p_T$}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{class_2/errors/log_pt_wide.pdf}
+\small
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\log p_T$ & 3.13 & 6.99 & 15.86 & 978.50 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 2 (top quark): $\log E$}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{class_2/errors/log_energy_wide.pdf}
+\small
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\log E$ & 2.09 & 4.96 & 12.40 & 794.97 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 2 (top quark): Jet $p_T$}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{class_2/errors/jet_pt_wide.pdf}
+\small
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+Jet $p_T$ & 1.51 & 2.14 & 4.73 & 187.27 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 2 (top quark): Jet mass}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{class_2/errors/jet_mass_wide.pdf}
+\small
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+Jet mass & 5.61 & 5.95 & 9.69 & 193.92 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 2 (top quark): Jet width}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{class_2/errors/jet_width_wide.pdf}
+\small
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+Jet width & 3.21 & 2.80 & 3.24 & 26.00 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 2 (top quark): Jet $p_T^D$}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{class_2/errors/jet_ptd_wide.pdf}
+\small
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+Jet $p_T^D$ & 1.14 & 1.60 & 3.09 & 117.10 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 2 (top quark): Jet mass/$p_T$}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{class_2/errors/mass_over_pt_wide.pdf}
+\small
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+Jet mass/$p_T$ & 4.75 & 4.37 & 6.12 & 74.83 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 2 (top quark): multiplicity}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{class_2/errors/multiplicity_wide.pdf}
+\scriptsize $\chi^2/\mathrm{ndf}$: N/A --- multiplicity is copied from test.
+\end{frame}
+
+\begin{frame}{Class 2 (top quark): $\tau_{21}$}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{class_2/errors/tau21_wide.pdf}
+\small
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\tau_{21}$ & 13.15 & 17.23 & 15.02 & 61.30 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 2 (top quark): $\tau_{32}$}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{class_2/errors/tau32_wide.pdf}
+\small
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\tau_{32}$ & 41.02 & 50.20 & 48.27 & 177.42 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 0 (gluon): particle features}
+\centering
+\includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{class_0/all_particle.pdf}
+\vspace{1mm}\scriptsize
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\Delta\eta$ & 16.48 & 17.30 & 16.77 & 371.26 \\
+$\Delta\phi$ & 17.57 & 22.00 & 20.24 & 643.97 \\
+$\log p_T$ & 3.16 & 4.93 & 9.30 & 724.13 \\
+$\log E$ & 1.48 & 3.15 & 6.82 & 609.70 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 0 (gluon): jet features}
+\centering
+\includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{class_0/all_jet.pdf}
+\vspace{1mm}\scriptsize
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+Jet $p_T$ & 0.81 & 0.67 & 0.93 & 43.41 \\
+Jet mass & 1.75 & 1.37 & 1.28 & 75.97 \\
+Jet width & 4.02 & 4.11 & 3.52 & 22.91 \\
+Jet $p_T^D$ & 1.04 & 0.93 & 1.28 & 70.60 \\
+Jet mass/$p_T$ & 1.77 & 1.49 & 1.30 & 49.22 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 0 (gluon): subjettiness}
+\centering
+\includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{class_0/all_subjettiness.pdf}
+\vspace{1mm}\scriptsize
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\tau_{21}$ & 7.83 & 8.56 & 9.59 & 52.43 \\
+$\tau_{32}$ & 15.24 & 12.93 & 14.24 & 32.90 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 1 (light quark): particle features}
+\centering
+\includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{class_1/all_particle.pdf}
+\vspace{1mm}\scriptsize
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\Delta\eta$ & 6.18 & 7.15 & 7.21 & 327.66 \\
+$\Delta\phi$ & 18.08 & 19.41 & 21.07 & 602.05 \\
+$\log p_T$ & 10.85 & 12.34 & 11.69 & 409.93 \\
+$\log E$ & 3.17 & 2.86 & 3.65 & 334.38 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 1 (light quark): jet features}
+\centering
+\includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{class_1/all_jet.pdf}
+\vspace{1mm}\scriptsize
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+Jet $p_T$ & 2.22 & 1.23 & 2.42 & 24.76 \\
+Jet mass & 2.71 & 2.84 & 3.72 & 62.07 \\
+Jet width & 9.89 & 6.76 & 7.10 & 28.16 \\
+Jet $p_T^D$ & 1.19 & 1.09 & 1.00 & 19.61 \\
+Jet mass/$p_T$ & 2.13 & 2.79 & 3.17 & 52.83 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 1 (light quark): subjettiness}
+\centering
+\includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{class_1/all_subjettiness.pdf}
+\vspace{1mm}\scriptsize
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\tau_{21}$ & 17.13 & 12.02 & 14.95 & 28.51 \\
+$\tau_{32}$ & 7.89 & 5.80 & 6.98 & 18.98 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 3 (W boson): particle features}
+\centering
+\includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{class_3/all_particle.pdf}
+\vspace{1mm}\scriptsize
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\Delta\eta$ & 4.09 & 3.62 & 5.80 & 426.93 \\
+$\Delta\phi$ & 14.34 & 13.11 & 19.42 & 746.68 \\
+$\log p_T$ & 6.12 & 8.70 & 11.88 & 530.42 \\
+$\log E$ & 2.54 & 3.71 & 7.21 & 439.30 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 3 (W boson): jet features}
+\centering
+\includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{class_3/all_jet.pdf}
+\vspace{1mm}\scriptsize
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+Jet $p_T$ & 3.22 & 1.48 & 5.28 & 107.11 \\
+Jet mass & 53.56 & 57.64 & 61.52 & 363.32 \\
+Jet width & 23.15 & 19.76 & 20.68 & 94.79 \\
+Jet $p_T^D$ & 1.35 & 1.58 & 1.84 & 32.05 \\
+Jet mass/$p_T$ & 64.48 & 61.69 & 64.81 & 316.44 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 3 (W boson): subjettiness}
+\centering
+\includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{class_3/all_subjettiness.pdf}
+\vspace{1mm}\scriptsize
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\tau_{21}$ & 30.23 & 32.60 & 32.77 & 125.34 \\
+$\tau_{32}$ & 17.30 & 11.89 & 14.73 & 73.88 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 4 (Z boson): particle features}
+\centering
+\includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{class_4/all_particle.pdf}
+\vspace{1mm}\scriptsize
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\Delta\eta$ & 4.52 & 3.63 & 5.34 & 402.59 \\
+$\Delta\phi$ & 13.56 & 11.38 & 14.97 & 788.36 \\
+$\log p_T$ & 6.41 & 7.73 & 9.75 & 522.75 \\
+$\log E$ & 1.94 & 2.19 & 4.29 & 435.03 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 4 (Z boson): jet features}
+\centering
+\includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{class_4/all_jet.pdf}
+\vspace{1mm}\scriptsize
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+Jet $p_T$ & 1.60 & 1.66 & 4.01 & 115.66 \\
+Jet mass & 38.76 & 41.42 & 48.44 & 344.10 \\
+Jet width & 16.93 & 15.52 & 16.63 & 98.55 \\
+Jet $p_T^D$ & 1.01 & 1.21 & 1.44 & 30.70 \\
+Jet mass/$p_T$ & 51.08 & 50.64 & 55.36 & 320.79 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Class 4 (Z boson): subjettiness}
+\centering
+\includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{class_4/all_subjettiness.pdf}
+\vspace{1mm}\scriptsize
+\begin{tabular}{lrrrr}
+\toprule $\chi^2/\mathrm{ndf}$ & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+$\tau_{21}$ & 26.47 & 32.28 & 29.73 & 122.56 \\
+$\tau_{32}$ & 19.26 & 16.12 & 16.50 & 67.19 \\
+\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Binned $\chi^2/\mathrm{ndf}$ summary}
+\centering\large Lower is closer to test
+\vspace{5mm}
+\normalsize
+\begin{tabular}{lrrrr}
+\toprule Feature family & Midpoint 100 & Midpoint 10 & Euler 100 & Euler 10 \\ \midrule
+Particle features & 8.02 & 9.15 & 11.87 & 554.45 \\
+Jet features & 11.96 & 11.71 & 13.30 & 114.89 \\
+Subjettiness & 19.55 & 19.96 & 20.28 & 76.05 \\
+\bottomrule\end{tabular}
+\vspace{5mm}
+\begin{itemize}
+\item Midpoint 100 is lowest for particles and subjettiness.
+\item Midpoint 10 is slightly lower for jet features.
+\item Euler 10 is clearly worse in all three groups.
+\end{itemize}
+\vfill\scriptsize Means over five classes and variables within each group. Multiplicity is excluded because it is copied from test. These are descriptive shape scores, not calibrated $p$-values.
+\end{frame}
+
+\begin{frame}{Generation computational cost}
+\centering\large Full test set: 264,002 jets per method on one node (4 A100 GPUs)
+\vspace{5mm}
+\normalsize
+\begin{tabular}{lrrr}
+\toprule Method & 1-GPU batch of 64 & Full-run walltime & Allocated GPU-hours \\ \midrule
+Midpoint 100 & 3.005 s & 00:52:12 & 3.48 \\
+Midpoint 10 & 0.280 s & 00:09:03 & 0.60 \\
+Euler 100 & 1.501 s & 00:29:21 & 1.96 \\
+Euler 10 & 0.138 s & 00:06:51 & 0.46 \\
+\bottomrule\end{tabular}
+\vspace{5mm}
+\begin{itemize}
+\item Midpoint 10 took about 5.8 times less walltime than Midpoint 100 in these runs.
+\end{itemize}
+\vfill\scriptsize Batch timing: one 64-jet batch after warm-up on one A100; generation kernel only. Full-run walltime: Slurm \texttt{sacct Elapsed}, including startup and I/O, excluding queue wait. Allocated GPU-hours = 4 $\times$ walltime; not measured GPU utilization.
+\par\scriptsize Job IDs: Midpoint 100 = 60519535; Midpoint 10 = 60520641; Euler 100 = 60525742; Euler 10 = 60525740.
+\end{frame}
+
+\end{document}

@@ -87,10 +87,19 @@ def load_for_evaluation(c, device, high_level=False):
         or Path(c["indir"] or ".") / get_checkpoint_name(c["save_tag"])
     )
     saved = torch.load(file, map_location="cpu", weights_only=False)
+    for key in ("dataset", "hit_features", "global_features"):
+        if key not in saved.get("config", {}):
+            continue
+        training_value = saved.get("config", {}).get(key, "")
+        evaluation_value = c.get(key, "")
+        if training_value != evaluation_value:
+            raise ValueError(
+                f"Evaluation {key}={evaluation_value!r} differs from checkpoint {training_value!r}"
+            )
     architecture = (
         "size num_feat num_part num_tokens interaction local_interaction num_coord K "
         "interaction_type conditional num_cond use_pid pid_idx pid_dim use_add "
-        "num_add num_classes num_gen_classes qk_norm"
+        "num_add num_classes num_gen_classes qk_norm cond_mlp_hidden_factor"
     ).split()
     model_config = dict(c)
     input_layout = {"use_pid", "pid_idx", "use_add", "num_add"}
@@ -265,7 +274,9 @@ def run(**c):
                                 batch["y"].long(),
                                 (len(batch["y"]), maximum, c["num_feat"]),
                                 **kwargs,
+                                multiplicity=mult,
                                 nsteps=c["nsteps"],
+                                solver=c["solver"],
                                 dataset=c["dataset"],
                                 device=device,
                             )
@@ -308,6 +319,8 @@ def run(**c):
                         )
                         target = stack.enter_context(h5py.File(destination, "w"))
                         target.attrs.update(source.attrs)
+                        target.attrs["nsteps"] = c["nsteps"]
+                        target.attrs["solver"] = c["solver"]
                     fields = generated_fields(
                         source,
                         row,

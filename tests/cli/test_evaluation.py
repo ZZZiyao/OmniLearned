@@ -15,7 +15,7 @@ def invoke(args):
     assert result.exit_code == 0, f"{result.output}\n{result.exception}"
 
 
-def test_evaluation_order_and_generation_schema(toy_local, tmp_path):
+def test_evaluation_order_and_generation_schema(toy_local, tmp_path, monkeypatch):
     model, output = tmp_path / "model", tmp_path / "output"
     shared = [
         "--dataset",
@@ -65,6 +65,18 @@ def test_evaluation_order_and_generation_schema(toy_local, tmp_path):
             1,
         ]
     )
+    from omnilearned import evaluate as evaluation
+
+    received_multiplicities = []
+    original_generate = evaluation.generate
+
+    def capture_generate(*args, multiplicity=None, **kwargs):
+        assert multiplicity is not None
+        assert kwargs["solver"] == "euler"
+        received_multiplicities.extend(multiplicity.detach().cpu().tolist())
+        return original_generate(*args, multiplicity=multiplicity, **kwargs)
+
+    monkeypatch.setattr(evaluation, "generate", capture_generate)
     invoke(
         [
             "evaluate",
@@ -79,6 +91,8 @@ def test_evaluation_order_and_generation_schema(toy_local, tmp_path):
             "generator",
             "--nsteps",
             2,
+            "--solver",
+            "euler",
         ]
     )
     files = sorted(output.glob("generated_gen*.h5"))
@@ -86,6 +100,9 @@ def test_evaluation_order_and_generation_schema(toy_local, tmp_path):
     with h5py.File(files[0]) as new:
         assert new["data"].shape == (8, 11, 4)
         assert new["source_row"][:].tolist() == list(range(4)) * 2
+        assert new.attrs["solver"] == "euler"
+        assert new.attrs["nsteps"] == 2
+        np.testing.assert_allclose(received_multiplicities, new["global"][:, -1])
         for i, (filename, row) in enumerate(
             zip(new["source_file"].asstr()[:], new["source_row"][:], strict=True)
         ):

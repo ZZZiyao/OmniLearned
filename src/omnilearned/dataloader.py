@@ -226,6 +226,36 @@ class IndexTable:
         self.__init__(state["paths"])
 
 
+class SelectedIndexTable:
+    """A read-only selection of ordinal rows in an existing index table."""
+
+    def __init__(self, source, selection_file):
+        self.source = source
+        self.selection_file = str(selection_file)
+        self.rows = np.load(self.selection_file, mmap_mode="r", allow_pickle=False)
+        if self.rows.ndim != 1 or self.rows.dtype.kind not in "iu":
+            raise ValueError("Selection must be a one-dimensional integer .npy array")
+        if len(self.rows) == 0:
+            raise ValueError(f"Empty data selection: {self.selection_file}")
+        if int(self.rows.min()) < 0 or int(self.rows.max()) >= len(source):
+            raise ValueError(f"Selection is outside dataset index: {self.selection_file}")
+        if np.any(self.rows[1:] <= self.rows[:-1]):
+            raise ValueError(f"Selection must contain strictly increasing rows: {self.selection_file}")
+        self.ends = np.asarray([len(self.rows)], dtype=np.int64)
+
+    def __len__(self):
+        return len(self.rows)
+
+    def __getitem__(self, index):
+        return self.source[int(self.rows[index])]
+
+    def __getstate__(self):
+        return {"source": self.source, "selection_file": self.selection_file}
+
+    def __setstate__(self, state):
+        self.__init__(state["source"], state["selection_file"])
+
+
 class HEPDataset(Dataset):
     def __init__(
         self,
@@ -243,6 +273,8 @@ class HEPDataset(Dataset):
         zero_add=False,
         max_open_files=8,
         dataset_name="",
+        hit_features="",
+        global_features="",
     ):
         self.file_paths, self.file_indices = list(map(str, file_paths)), file_indices
         self.use_cond, self.use_pid, self.use_add = use_cond, use_pid, use_add
@@ -251,6 +283,17 @@ class HEPDataset(Dataset):
         self.nevts, self.global_only, self.zero_add = nevts, global_only, zero_add
         self.max_open_files = max_open_files
         self.label_shift = LABEL_OFFSETS.get(dataset_name, 0)
+        self.use_stored_mask = dataset_name in (
+            "belle2_kanata_5_60", "belle2_kanata_part"
+        )
+        self.hit_features = tuple(s.strip() for s in hit_features.split(",") if s.strip())
+        self.global_features = tuple(s.strip() for s in global_features.split(",") if s.strip())
+        if self.hit_features and self.hit_features[:3] != (
+            "dgtPixelRow", "dgtPixelCol", "dgtTime"
+        ):
+            raise ValueError("Selected hit features must begin with row, col, time")
+        if len(set(self.hit_features)) != len(self.hit_features) or len(set(self.global_features)) != len(self.global_features):
+            raise ValueError("Duplicate selected feature name")
         self._file_cache, self._pid = OrderedDict(), os.getpid()
 
     def __len__(self):
@@ -296,7 +339,13 @@ class HEPDataset(Dataset):
             return out
         x = torch.as_tensor(arrays["data"], dtype=torch.float32)
         out["stored_shape"] = tuple(x.shape)
-        mask = x[:, 2] != 0
+        mask = (
+            torch.as_tensor(arrays["mask"], dtype=torch.bool)
+            if "mask" in arrays
+            else x[:, 2] != 0
+        )
+        if mask.shape != x.shape[:1]:
+            raise ValueError("Stored hit mask has the wrong shape")
         if self.clip_inputs:
             mask &= (torch.hypot(x[:, 0], x[:, 1]) < 0.8) & (x[:, 2] > -0.7)
             x[:, 3] = torch.maximum(x[:, 3], x[:, 2])
@@ -329,6 +378,10 @@ class HEPDataset(Dataset):
             source = self._get_file(fid)
             rows, inverse = np.unique([r for _, r in requests_], return_inverse=True)
             keys = ["pid"] + ([] if self.global_only else ["data"])
+            if self.use_stored_mask and not self.global_only:
+                if "mask" not in source:
+                    raise ValueError("Belle II comparison data require an explicit mask")
+                keys.append("mask")
             if self.use_cond:
                 keys.append("global")
             if self.mode in ("ftag", "segmentation"):
@@ -339,6 +392,20 @@ class HEPDataset(Dataset):
                 else rows
             )
             arrays = {k: source[k][selection] for k in keys}
+            if self.hit_features and "data" in arrays:
+                names = json.loads(source.attrs["point_features"])
+                missing = set(self.hit_features) - set(names)
+                if missing:
+                    raise ValueError(f"Missing requested hit features: {sorted(missing)}")
+                columns = [names.index(name) for name in self.hit_features]
+                arrays["data"] = arrays["data"][:, :, columns]
+            if self.global_features and "global" in arrays:
+                names = json.loads(source.attrs["global_features"])
+                missing = set(self.global_features) - set(names)
+                if missing:
+                    raise ValueError(f"Missing requested global features: {sorted(missing)}")
+                columns = [names.index(name) for name in self.global_features]
+                arrays["global"] = arrays["global"][:, columns]
             for (order, row), j in zip(requests_, inverse, strict=False):
                 result[order] = self._sample(
                     fid, row, {k: v[j] for k, v in arrays.items()}
@@ -494,6 +561,9 @@ def load_data(
     global_only=False,
     zero_add=False,
     bucket_size=0,
+    hit_features="",
+    global_features="",
+    selection_file="",
 ):
     if min(batch, prefetch_factor, max_open_files) < 1 or num_workers < 0:
         raise ValueError("Invalid batch, cache, prefetch or worker setting")
@@ -514,6 +584,8 @@ def load_data(
     ]
     files = [folder / e["name"] for folder, e in entries]
     indices = IndexTable([folder / "file_index.npy" for folder in folders])
+    if selection_file:
+        indices = SelectedIndexTable(indices, selection_file)
     data = HEPDataset(
         files,
         indices,
@@ -528,7 +600,19 @@ def load_data(
         zero_add=zero_add,
         max_open_files=max_open_files,
         dataset_name=dataset_name,
+        hit_features=hit_features,
+        global_features=global_features,
     )
+    if dataset_name == "belle2_kanata_part" and dataset_type == "train" and size > 1:
+        # Keep every supplied training event. DDP still requires each rank to
+        # execute the same number of optimizer steps.
+        counts = [len(range(r, len(data), size)) for r in range(size)]
+        steps = {(count + batch - 1) // batch for count in counts}
+        if len(steps) != 1:
+            raise ValueError(
+                "Belle II full-event DDP requires equal batch counts across ranks; "
+                f"got {counts} events with per-rank batch size {batch}"
+            )
     sampler = RankSampler(
         len(data),
         rank if distributed else 0,
@@ -537,7 +621,7 @@ def load_data(
         seed,
         nevts,
         dataset_ends=indices.ends,
-        equalize=dataset_type == "train",
+        equalize=dataset_type == "train" and dataset_name != "belle2_kanata_part",
     )
     options = (
         {"persistent_workers": persistent_workers, "prefetch_factor": prefetch_factor}
