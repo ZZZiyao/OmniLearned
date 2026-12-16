@@ -1,0 +1,21 @@
+# num_feat remains the four particle features; latent_dim sets each token's width.
+path: /pscratch/sd/x/xziyao/omnilearned_data
+outdir: /pscratch/sd/x/xziyao/omnilearned_checkpoints/jetnet30_ae_latent_comparison/AE_4x2
+resuming: false
+fine_tune: false
+size: small
+persistent_workers: false
+check_remote: false
+ema: true
+dataset: jetnet30
+mode: encoder
+num_classes: 1
+num_feat: 4
+num_part: 30
+num_tokens: 4
+latent_dim: 2
+batch: 64
+epoch: 50
+lr: 5.0e-05
+save_tag: jetnet30_ae_4x2
+wandb: false

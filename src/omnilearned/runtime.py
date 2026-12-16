@@ -65,6 +65,7 @@ def make_model(c, high_level=False):
         "K",
         "num_part",
         "num_tokens",
+        "latent_dim",
         "dataset",
         "qk_norm",
         "attention_backend",

@@ -236,6 +236,7 @@ def pass_epoch(
 
 
 def run(high_level=False, **c):
+    run_started = time.monotonic()
     local, rank, size = ddp_setup()
     device = torch.device(f"cuda:{local}" if torch.cuda.is_available() else "cpu")
     seed_everything(c.get("seed", 42) + rank)
@@ -438,9 +439,9 @@ def run(high_level=False, **c):
             )
     info = metadata(c, model, train_loader, size, device)
     if rank == 0:
-        (outdir / f"resolved_{c['save_tag']}.json").write_text(
-            json.dumps(info, indent=2)
-        )
+        resolved_path = outdir / f"resolved_{c['save_tag']}.json"
+        if not (resuming and resolved_path.exists()):
+            resolved_path.write_text(json.dumps(info, indent=2))
     tracker = None
     if c.get("wandb") and rank == 0:
         import wandb
@@ -450,7 +451,18 @@ def run(high_level=False, **c):
         model = torch.compile(model)
     if size > 1:
         model = DDP(model, device_ids=[local] if device.type == "cuda" else None)
+    history_path = outdir / f"training_{c['save_tag']}.json"
     history = {"train_loss": [], "val_loss": []}
+    if rank == 0 and resuming and history_path.exists():
+        previous = json.loads(history_path.read_text())
+        history = {
+            key: (values + [None] * start)[:start]
+            for key, values in previous.items()
+        }
+    if rank == 0:
+        for key in ("train_loss", "val_loss"):
+            history.setdefault(key, [None] * start)
+    completed_epoch = start
     for epoch in range(start, c["epoch"]):
         start_time = time.time()
         train_loader.rank_sampler.set_epoch(epoch)
@@ -493,7 +505,10 @@ def run(high_level=False, **c):
                 )
             for label, logs in (("train", train_logs), ("val", val_logs)):
                 for key, value in logs.items():
-                    history.setdefault(f"{label}_{key}", []).append(value)
+                    history.setdefault(f"{label}_{key}", [None] * epoch).append(value)
+            temporary_history = history_path.with_suffix(".tmp")
+            temporary_history.write_text(json.dumps(history, indent=2))
+            temporary_history.replace(history_path)
             print(
                 f"Epoch [{epoch + 1}/{c['epoch']}] "
                 f"Loss: {train_logs['loss']:.4f}, "
@@ -576,18 +591,26 @@ def run(high_level=False, **c):
                     },
                     step=step,
                 )
+        completed_epoch = epoch + 1
+        stop_for_time = False
+        if rank == 0 and completed_epoch < c["epoch"] and c.get("max_run_minutes", 0):
+            elapsed = time.monotonic() - run_started
+            last_epoch = time.time() - start_time
+            safety = max(600.0, 1.5 * last_epoch)
+            stop_for_time = elapsed + safety >= 60 * c["max_run_minutes"]
+        if dist.is_initialized():
+            stop_flag = torch.tensor([int(stop_for_time)], device=device)
+            dist.broadcast(stop_flag, src=0)
+            stop_for_time = bool(stop_flag.item())
+        if stop_for_time:
+            if rank == 0:
+                print(f"Pausing after epoch {completed_epoch}/{c['epoch']} for walltime; resume from latest checkpoint", flush=True)
+            break
     if rank == 0:
-        file = outdir / f"training_{c['save_tag']}.json"
-        if c.get("resuming") and file.exists():
-            old = json.loads(file.read_text())
-            history = {
-                k: (old.get(k, []) + [None] * start)[:start] + v
-                for k, v in history.items()
-            }
-        file.write_text(json.dumps(history, indent=2))
         if tracker:
             tracker.finish()
-        print(f"Training Complete, best loss: {best:.5f}")
+        if completed_epoch == c["epoch"]:
+            print(f"Training Complete, best loss: {best:.5f}")
     train_loader.dataset.close()
     val_loader.dataset.close()
     if dist.is_initialized():

@@ -58,10 +58,15 @@ class PET2(nn.Module):
         activation_checkpointing=False,
         num_lca_classes=7,
         lca_interaction_bias=None,  # Accepted for callers of the earlier opt-in version.
+        latent_dim=None,
     ):
         super().__init__()
         if type(num_tokens) is not int or num_tokens < 1:
             raise ValueError("num_tokens must be a positive integer")
+        if latent_dim is None or latent_dim == 0:
+            latent_dim = input_dim
+        if type(latent_dim) is not int or latent_dim < 1:
+            raise ValueError("latent_dim must be a positive integer")
         self.mode = mode
         if self.mode not in [
             "classifier",
@@ -111,6 +116,7 @@ class PET2(nn.Module):
 
         self.num_add = self.body.num_add
         self.num_tokens = num_tokens
+        self.latent_dim = latent_dim
         self.classifier = None
         self.generator = None
 
@@ -183,7 +189,7 @@ class PET2(nn.Module):
 
         if self.mode in ["encoder", "pretrain_decoder"]:
             self.decoder = PET_decoder(
-                input_dim,
+                latent_dim,
                 base_dim,
                 num_particles=num_particles,
                 num_features=input_dim,
@@ -200,11 +206,11 @@ class PET2(nn.Module):
             self.encoder_mlp = MLP(
                 base_dim,
                 int(mlp_ratio * base_dim),
-                out_features=input_dim,
+                out_features=latent_dim,
                 act_layer=act_layer,
                 drop=mlp_drop,
             )
-            self.encoder_norm = nn.LayerNorm((self.num_tokens, input_dim))
+            self.encoder_norm = nn.LayerNorm((self.num_tokens, latent_dim))
 
         self.body.activation_checkpointing = activation_checkpointing
         for module in self.modules():

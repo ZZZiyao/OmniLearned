@@ -50,6 +50,11 @@ def train(
         min=1,
         help="Number of learned tokens, also the encoder latent token count",
     ),
+    latent_dim: int = typer.Option(
+        0,
+        min=0,
+        help="Encoder latent features per token; 0 keeps the particle feature width",
+    ),
     size: str = typer.Option("small", "--size", "-s", help="Model size"),
     interaction: bool = typer.Option(False, help="Use interaction matrix"),
     local_interaction: bool = typer.Option(False, help="Use local interaction matrix"),
@@ -101,6 +106,9 @@ def train(
     batch: int = typer.Option(64, help="Batch size"),
     iterations: int = typer.Option(-1, help="Number of iterations per pass"),
     epoch: int = typer.Option(10, help="Number of epochs"),
+    max_run_minutes: int = typer.Option(
+        0, min=0, help="Pause after a complete epoch before this many minutes; 0 disables"
+    ),
     warmup_epoch: int = typer.Option(0, help="Number of learning rate warmup epochs"),
     use_amp: bool = typer.Option(False, help="Use amp"),
     clip_inputs: bool = typer.Option(
